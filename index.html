@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎲 Кости на деньги — с магазином и удачей</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #2a2a4a 0%, #12121f 70%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+    padding: 20px;
+    user-select: none;
+    transition: background 0.4s;
+  }
+
+  h1 {
+    font-size: 28px;
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, #00d9ff, #a55eea, #ff6b9d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+  }
+  .subtitle { color: #888; font-size: 13px; margin-bottom: 14px; text-align: center; }
+
+  /* --- Верхняя панель --- */
+  .top-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  .balance-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 8px 20px;
+    text-align: center;
+    min-width: 140px;
+  }
+  .balance-card .label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    color: #888; margin-bottom: 2px;
+  }
+  .balance-card .value { font-size: 22px; font-weight: bold; color: #00d9ff; }
+  .balance-card.enemy .value { color: #ff6b9d; font-size: 22px; }
+
+  .shop-btn {
+    padding: 10px 20px;
+    border-radius: 50px;
+    border: 2px solid rgba(165, 94, 234, 0.5);
+    background: rgba(165, 94, 234, 0.12);
+    color: #a55eea;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .shop-btn:hover { background: rgba(165, 94, 234, 0.25); }
+
+  /* --- Ставка --- */
+  .bet-panel {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin-bottom: 12px; width: 100%; max-width: 520px;
+  }
+  .bet-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+  .bet-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .chip {
+    padding: 6px 14px; border-radius: 50px;
+    border: 2px solid rgba(0, 217, 255, 0.4);
+    background: rgba(0, 217, 255, 0.08);
+    color: #00d9ff; font-weight: bold; font-size: 14px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .chip:hover:not(:disabled) { background: rgba(0, 217, 255, 0.2); }
+  .chip.active { background: #00d9ff; color: #12121f; border-color: #00d9ff; }
+  .chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .custom-bet { display: flex; gap: 8px; align-items: center; }
+  .custom-bet input {
+    width: 110px; padding: 7px 10px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.3); color: #fff;
+    font-size: 14px; outline: none; text-align: center;
+  }
+  .custom-bet input:focus { border-color: #00d9ff; }
+  .custom-bet input:disabled { opacity: 0.4; }
+
+  /* --- Количество кубиков --- */
+  .dice-count-panel {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin-bottom: 14px; width: 100%; max-width: 520px;
+  }
+  .dice-count-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .count-chip {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .count-chip:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+  .count-chip.active { background: #a55eea; color: #fff; border-color: #a55eea; }
+  .count-chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* --- Арена --- */
+  .arena {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 600px;
+  }
+  .player-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 200px;
+  }
+  .player-name {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #aaa;
+  }
+  .player-name.you { color: #00d9ff; }
+  .player-name.enemy { color: #ff6b9d; }
+
+  .dice-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: 80px;
+    align-items: center;
+  }
+
+  /* Кубик */
+  .dice-scene {
+    width: 56px; height: 56px;
+    perspective: 320px;
+    flex-shrink: 0;
+  }
+  .dice {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
+    transform: rotateX(-20deg) rotateY(30deg);
+  }
+  .face {
+    position: absolute;
+    width: 56px; height: 56px;
+    background: var(--dice-face-bg, linear-gradient(145deg, #ffffff, #d8d8d8));
+    border-radius: 9px;
+    border: 2px solid var(--dice-face-border, #bbb);
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 6px;
+    gap: 2px;
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.08);
+  }
+  .pip {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: var(--dice-pip-color, radial-gradient(circle at 30% 30%, #444, #111));
+    opacity: 0;
+  }
+  .pip.on { opacity: 1; }
+  .face .pip:nth-child(1) { grid-area: 1 / 1; }
+  .face .pip:nth-child(2) { grid-area: 1 / 2; }
+  .face .pip:nth-child(3) { grid-area: 1 / 3; }
+  .face .pip:nth-child(4) { grid-area: 2 / 1; }
+  .face .pip:nth-child(5) { grid-area: 2 / 2; }
+  .face .pip:nth-child(6) { grid-area: 2 / 3; }
+  .face .pip:nth-child(7) { grid-area: 3 / 1; }
+  .face .pip:nth-child(8) { grid-area: 3 / 2; }
+  .face .pip:nth-child(9) { grid-area: 3 / 3; }
+
+  .face.front  { transform: translateZ(28px); }
+  .face.back   { transform: rotateY(180deg) translateZ(28px); }
+  .face.right  { transform: rotateY(90deg) translateZ(28px); }
+  .face.left   { transform: rotateY(-90deg) translateZ(28px); }
+  .face.top    { transform: rotateX(90deg) translateZ(28px); }
+  .face.bottom { transform: rotateX(-90deg) translateZ(28px); }
+
+  .dice-value {
+    font-size: 20px; font-weight: bold; min-height: 26px; color: #fff;
+  }
+  .dice-value.you { color: #00d9ff; }
+  .dice-value.enemy { color: #ff6b9d; }
+
+  .vs {
+    font-size: 22px; font-weight: bold; color: #555;
+    align-self: center;
+    margin-top: 40px;
+  }
+
+  /* --- Кнопка --- */
+  .roll-btn {
+    padding: 14px 44px;
+    font-size: 19px; font-weight: bold;
+    color: #12121f;
+    background: linear-gradient(90deg, #00d9ff, #a55eea);
+    border: none; border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(0, 217, 255, 0.4);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .roll-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(0, 217, 255, 0.6);
+  }
+  .roll-btn:active:not(:disabled) { transform: translateY(1px); }
+  .roll-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* --- Результат --- */
+  .result {
+    font-size: 18px; min-height: 28px; text-align: center;
+    margin-bottom: 12px; max-width: 500px;
+  }
+  .result.win { color: #2ed573; }
+  .result.lose { color: #ff4757; }
+  .result.tie { color: #ffd32a; }
+  .result.pop { animation: pop 0.4s ease; }
+  @keyframes pop {
+    0% { transform: scale(0.7); opacity: 0; }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* --- История (теперь внизу) --- */
+  .history-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 10px 14px;
+    width: 100%; max-width: 520px;
+    margin-top: 8px;
+  }
+  .history-card h3 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: #888; margin-bottom: 8px;
+  }
+  .history-list { display: flex; gap: 6px; flex-wrap: wrap; min-height: 28px; }
+  .history-item {
+    padding: 4px 10px; border-radius: 8px; font-size: 12px;
+    font-weight: bold; animation: pop 0.3s ease;
+  }
+  .history-item.win {
+    background: rgba(46, 213, 115, 0.15);
+    border: 1px solid rgba(46, 213, 115, 0.5); color: #2ed573;
+  }
+  .history-item.lose {
+    background: rgba(255, 71, 87, 0.15);
+    border: 1px solid rgba(255, 71, 87, 0.5); color: #ff4757;
+  }
+  .history-item.tie {
+    background: rgba(255, 211, 42, 0.15);
+    border: 1px solid rgba(255, 211, 42, 0.5); color: #ffd32a;
+  }
+
+  /* --- Модалки --- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #1e1e30;
+    border: 2px solid #a55eea;
+    border-radius: 18px;
+    padding: 24px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 0 40px rgba(165, 94, 234, 0.4);
+  }
+  .modal h2 { color: #a55eea; font-size: 24px; margin-bottom: 8px; text-align: center; }
+  .modal p { color: #ccc; margin-bottom: 16px; text-align: center; font-size: 14px; }
+  .modal button.close-btn {
+    padding: 10px 28px; font-size: 15px; font-weight: bold;
+    color: #12121f;
+    background: linear-gradient(90deg, #00d9ff, #a55eea);
+    border: none; border-radius: 50px; cursor: pointer;
+    display: block; margin: 16px auto 0;
+  }
+
+  /* Магазин */
+  .shop-tabs {
+    display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center;
+  }
+  .shop-tab {
+    padding: 7px 14px; border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #ccc; font-weight: bold; font-size: 12px;
+    cursor: pointer;
+  }
+  .shop-tab.active {
+    background: #a55eea; color: #fff; border-color: #a55eea;
+  }
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .shop-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s;
+  }
+  .shop-item:hover { border-color: rgba(165, 94, 234, 0.5); }
+  .shop-item.owned { border-color: #2ed573; }
+  .shop-item.equipped { border-color: #00d9ff; box-shadow: 0 0 15px rgba(0, 217, 255, 0.3); }
+
+  .shop-preview {
+    width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+  }
+  .shop-name {
+    font-size: 13px; font-weight: bold; color: #fff; text-align: center;
+  }
+  .shop-price {
+    font-size: 13px; color: #ffd32a; font-weight: bold;
+  }
+  .shop-item button {
+    padding: 6px 14px; border-radius: 8px; border: none;
+    font-size: 12px; font-weight: bold; cursor: pointer;
+    background: linear-gradient(90deg, #00d9ff, #a55eea);
+    color: #12121f;
+    transition: transform 0.15s;
+  }
+  .shop-item button:hover:not(:disabled) { transform: scale(1.05); }
+  .shop-item button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .shop-item button.equipped-btn {
+    background: #2ed573; color: #12121f;
+  }
+  .shop-item button.equipped-btn:disabled { opacity: 0.9; cursor: default; }
+
+  /* Мини-кубик */
+  .mini-dice {
+    width: 44px; height: 44px; border-radius: 8px;
+    border: 2px solid #bbb;
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 5px; gap: 2px;
+    background: linear-gradient(145deg, #ffffff, #d8d8d8);
+  }
+  .mini-pip {
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #444, #111);
+    opacity: 0;
+  }
+  .mini-pip.on { opacity: 1; }
+
+  .mini-bg {
+    width: 60px; height: 60px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .mini-effect {
+    font-size: 30px;
+    width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+  }
+  .mini-luck {
+    font-size: 22px; font-weight: bold;
+    color: #ffd32a;
+    width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 211, 42, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 211, 42, 0.3);
+  }
+  .luck-info {
+    text-align: center;
+    color: #aaa;
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+  .luck-info b { color: #ffd32a; }
+</style>
+</head>
+<body>
+
+  <h1>🎲 Кости на деньги</h1>
+  <div class="subtitle">У бота бесконечный баланс. Бросай до 10 кубиков, покупай косметику и удачу!</div>
+
+  <div class="top-bar">
+    <div class="balance-card">
+      <div class="label">Твой баланс</div>
+      <div class="value" id="playerBalance">1000 ₽</div>
+    </div>
+    <div class="balance-card enemy">
+      <div class="label">Баланс бота</div>
+      <div class="value">∞</div>
+    </div>
+    <button class="shop-btn" id="shopBtn">🛒 МАГАЗИН</button>
+  </div>
+
+  <!-- Ставка -->
+  <div class="bet-panel">
+    <div class="bet-label">Твоя ставка</div>
+    <div class="bet-chips" id="betChips">
+      <button class="chip" data-bet="50">50</button>
+      <button class="chip" data-bet="100">100</button>
+      <button class="chip" data-bet="250">250</button>
+      <button class="chip" data-bet="500">500</button>
+      <button class="chip" data-bet="1000">1000</button>
+    </div>
+    <div class="custom-bet">
+      <input type="number" id="customBet" min="1" placeholder="Своя ставка">
+    </div>
+  </div>
+
+  <!-- Количество кубиков -->
+  <div class="dice-count-panel">
+    <div class="bet-label">Количество кубиков (сумма очков)</div>
+    <div class="dice-count-chips" id="diceCountChips">
+      <button class="count-chip" data-count="1">1</button>
+      <button class="count-chip" data-count="2">2</button>
+      <button class="count-chip" data-count="3">3</button>
+      <button class="count-chip" data-count="4">4</button>
+      <button class="count-chip" data-count="5">5</button>
+      <button class="count-chip" data-count="6">6</button>
+      <button class="count-chip" data-count="7">7</button>
+      <button class="count-chip" data-count="8">8</button>
+      <button class="count-chip" data-count="9">9</button>
+      <button class="count-chip" data-count="10">10</button>
+    </div>
+  </div>
+
+  <!-- Арена -->
+  <div class="arena">
+    <div class="player-side">
+      <div class="player-name you">Ты</div>
+      <div class="dice-row" id="playerDiceRow"></div>
+      <div class="dice-value you" id="playerValue">—</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="player-side">
+      <div class="player-name enemy">Бот</div>
+      <div class="dice-row" id="enemyDiceRow"></div>
+      <div class="dice-value enemy" id="enemyValue">—</div>
+    </div>
+  </div>
+
+  <button class="roll-btn" id="rollBtn">БРОСИТЬ</button>
+
+  <div class="result" id="result">Сделай ставку и выбери количество кубиков</div>
+
+  <!-- История раундов (внизу) -->
+  <div class="history-card">
+    <h3>История раундов</h3>
+    <div class="history-list" id="history"></div>
+  </div>
+
+  <!-- Модалка банкротства -->
+  <div class="overlay" id="bankruptOverlay">
+    <div class="modal" style="border-color:#ff4757;box-shadow:0 0 40px rgba(255,71,87,0.4)">
+      <h2 style="color:#ff4757">💀 Банкрот!</h2>
+      <p>Ты потерял все деньги. Хочешь начать заново с 1000 ₽?<br>Косметика и улучшения сохранятся.</p>
+      <button class="close-btn" id="restartBtn">Начать заново</button>
+    </div>
+  </div>
+
+  <!-- Модалка магазина -->
+  <div class="overlay" id="shopOverlay">
+    <div class="modal">
+      <h2>🛒 Магазин</h2>
+      <p>Твой баланс: <b id="shopBalance" style="color:#00d9ff">1000 ₽</b></p>
+      <div class="shop-tabs">
+        <button class="shop-tab active" data-tab="diceColor">Цвет кубика</button>
+        <button class="shop-tab" data-tab="pipColor">Цвет точек</button>
+        <button class="shop-tab" data-tab="bg">Фон</button>
+        <button class="shop-tab" data-tab="effect">Эффект</button>
+        <button class="shop-tab" data-tab="luck">🍀 Удача</button>
+      </div>
+      <div class="luck-info" id="luckInfo"></div>
+      <div class="shop-grid" id="shopGrid"></div>
+      <button class="close-btn" id="closeShopBtn">Закрыть</button>
+    </div>
+  </div>
+
+<script>
+// ======================= КОНСТАНТЫ =======================
+const PIPS = {
+  1: [4], 2: [0, 8], 3: [0, 4, 8],
+  4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+};
+const FACE_VALUES = { front: 1, back: 6, right: 3, left: 4, top: 2, bottom: 5 };
+const ROTATIONS = {
+  1: { x: 0, y: 0 }, 2: { x: -90, y: 0 }, 3: { x: 0, y: -90 },
+  4: { x: 0, y: 90 }, 5: { x: 90, y: 0 }, 6: { x: 0, y: 180 }
+};
+
+// ======================= МАГАЗИН =======================
+const SHOP_ITEMS = {
+  diceColor: [
+    { id: 'classic', name: 'Классика', price: 0, faceBg: 'linear-gradient(145deg, #ffffff, #d8d8d8)', faceBorder: '#bbb' },
+    { id: 'dark', name: 'Тёмный', price: 100, faceBg: 'linear-gradient(145deg, #3a3a4a, #1a1a2a)', faceBorder: '#555' },
+    { id: 'gold', name: 'Золотой', price: 250, faceBg: 'linear-gradient(145deg, #ffe066, #d4a017)', faceBorder: '#b8860b' },
+    { id: 'red', name: 'Красный', price: 250, faceBg: 'linear-gradient(145deg, #ff6b6b, #c0392b)', faceBorder: '#8b0000' },
+    { id: 'blue', name: 'Синий', price: 250, faceBg: 'linear-gradient(145deg, #4dabf7, #1864ab)', faceBorder: '#0b3d91' },
+    { id: 'emerald', name: 'Изумруд', price: 400, faceBg: 'linear-gradient(145deg, #51cf66, #2b8a3e)', faceBorder: '#1b5e20' },
+    { id: 'purple', name: 'Фиолет', price: 400, faceBg: 'linear-gradient(145deg, #b197fc, #5f3dc4)', faceBorder: '#3b1f7a' },
+    { id: 'rainbow', name: 'Радуга', price: 800, faceBg: 'linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff)', faceBorder: '#a55eea' },
+    { id: 'neon', name: 'Неон', price: 1200, faceBg: 'linear-gradient(145deg, #00fff0, #00d9ff)', faceBorder: '#00aaff' },
+    { id: 'fire', name: 'Огненный', price: 1500, faceBg: 'linear-gradient(145deg, #ff9f1a, #e63946)', faceBorder: '#b91c1c' }
+  ],
+  pipColor: [
+    { id: 'classic', name: 'Чёрные', price: 0, color: 'radial-gradient(circle at 30% 30%, #444, #111)' },
+    { id: 'white', name: 'Белые', price: 100, color: 'radial-gradient(circle at 30% 30%, #fff, #ccc)' },
+    { id: 'red', name: 'Красные', price: 200, color: 'radial-gradient(circle at 30% 30%, #ff6b6b, #c0392b)' },
+    { id: 'gold', name: 'Золотые', price: 300, color: 'radial-gradient(circle at 30% 30%, #ffe066, #d4a017)' },
+    { id: 'green', name: 'Зелёные', price: 300, color: 'radial-gradient(circle at 30% 30%, #51cf66, #2b8a3e)' },
+    { id: 'purple', name: 'Фиолет', price: 400, color: 'radial-gradient(circle at 30% 30%, #b197fc, #5f3dc4)' },
+    { id: 'cyan', name: 'Голубые', price: 400, color: 'radial-gradient(circle at 30% 30%, #00fff0, #00aaff)' },
+    { id: 'pink', name: 'Розовые', price: 500, color: 'radial-gradient(circle at 30% 30%, #ff8fab, #d6336c)' },
+    { id: 'rainbow', name: 'Радуга', price: 1000, color: 'linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff)' }
+  ],
+  bg: [
+    { id: 'default', name: 'Ночной', price: 0, css: 'radial-gradient(circle at 50% 0%, #2a2a4a 0%, #12121f 70%)' },
+    { id: 'blue', name: 'Океан', price: 200, css: 'radial-gradient(circle at 50% 0%, #1a3a5c 0%, #0a1420 70%)' },
+    { id: 'green', name: 'Лес', price: 200, css: 'radial-gradient(circle at 50% 0%, #1a4d2e 0%, #0a1410 70%)' },
+    { id: 'purple', name: 'Ночь', price: 300, css: 'radial-gradient(circle at 50% 0%, #3a1a5c 0%, #0f0a14 70%)' },
+    { id: 'red', name: 'Огонь', price: 400, css: 'radial-gradient(circle at 50% 0%, #5c1a1a 0%, #1a0a0a 70%)' },
+    { id: 'gold', name: 'Золото', price: 600, css: 'radial-gradient(circle at 50% 0%, #4a3a1a 0%, #14100a 70%)' },
+    { id: 'rainbow', name: 'Радуга', price: 1000, css: 'linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #a55eea)' }
+  ],
+  effect: [
+    { id: 'none', name: 'Без эффекта', price: 0, icon: '—' },
+    { id: 'sparkle', name: 'Искры', price: 300, icon: '✨' },
+    { id: 'fire', name: 'Пламя', price: 400, icon: '🔥' },
+    { id: 'stars', name: 'Звёзды', price: 500, icon: '⭐' },
+    { id: 'hearts', name: 'Сердечки', price: 600, icon: '❤️' },
+    { id: 'crown', name: 'Корона', price: 800, icon: '👑' },
+    { id: 'skull', name: 'Череп', price: 900, icon: '💀' },
+    { id: 'rainbow', name: 'Радуга', price: 1200, icon: '🌈' },
+    { id: 'diamond', name: 'Алмаз', price: 1500, icon: '💎' },
+    { id: 'fireworks', name: 'Фейерверк', price: 2000, icon: '🎆' }
+  ],
+  luck: [
+    { id: 'none', name: 'Без удачи', price: 0, chance: 0, highThreshold: 4 },
+    { id: 'lvl1', name: 'Удача I', price: 2000, chance: 10, highThreshold: 4 },
+    { id: 'lvl2', name: 'Удача II', price: 5000, chance: 20, highThreshold: 4 },
+    { id: 'lvl3', name: 'Удача III', price: 10000, chance: 30, highThreshold: 5 },
+    { id: 'lvl4', name: 'Удача IV', price: 20000, chance: 45, highThreshold: 5 },
+    { id: 'lvl5', name: 'Удача V', price: 40000, chance: 55, highThreshold: 5 },
+    { id: 'lvl6', name: 'Удача VI', price: 80000, chance: 65, highThreshold: 5 },
+    { id: 'lvl7', name: '🍀 Мега-удача', price: 150000, chance: 70, highThreshold: 5 }
+  ]
+};
+
+// ======================= СОСТОЯНИЕ =======================
+let playerBalance = 1000;
+let currentBet = 100;
+let diceCount = 1;
+let isRolling = false;
+let history = [];
+let currentShopTab = 'diceColor';
+
+let cosmetics = loadCosmetics();
+
+// ======================= LOCALSTORAGE =======================
+function loadCosmetics() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('diceCosmetics'));
+    if (saved && saved.owned && saved.equipped) return saved;
+  } catch (e) {}
+  return {
+    owned: ['diceColor:classic', 'pipColor:classic', 'bg:default', 'effect:none', 'luck:none'],
+    equipped: {
+      diceColor: 'classic',
+      pipColor: 'classic',
+      bg: 'default',
+      effect: 'none',
+      luck: 'none'
+    }
+  };
+}
+function saveCosmetics() {
+  localStorage.setItem('diceCosmetics', JSON.stringify(cosmetics));
+}
+function isOwned(tab, id) {
+  return cosmetics.owned.includes(tab + ':' + id);
+}
+function isEquipped(tab, id) {
+  return cosmetics.equipped[tab] === id;
+}
+function equipItem(tab, id) {
+  cosmetics.equipped[tab] = id;
+  saveCosmetics();
+  applyCosmetics();
+  renderShop();
+}
+function buyItem(tab, item) {
+  if (playerBalance < item.price) {
+    alert('Недостаточно денег!');
+    return;
+  }
+  playerBalance -= item.price;
+  cosmetics.owned.push(tab + ':' + item.id);
+  saveCosmetics();
+  updateBalanceUI();
+  renderShop();
+  applyCosmetics();
+}
+
+// ======================= УДАЧА =======================
+function getLuckConfig() {
+  const id = cosmetics.equipped.luck;
+  return SHOP_ITEMS.luck.find(l => l.id === id) || SHOP_ITEMS.luck[0];
+}
+
+// Генерация значения кубика с учётом удачи
+function rollValueWithLuck() {
+  const cfg = getLuckConfig();
+  // chance — процент шанс выпадения "большого" числа
+  if (cfg.chance > 0 && Math.random() * 100 < cfg.chance) {
+    // Выпадает большое число: от highThreshold до 6
+    const min = cfg.highThreshold;
+    return min + Math.floor(Math.random() * (7 - min));
+  }
+  // Иначе обычный бросок 1..6
+  return Math.floor(Math.random() * 6) + 1;
+}
+
+// ======================= ПРИМЕНЕНИЕ КОСМЕТИКИ =======================
+function applyCosmetics() {
+  const bgItem = SHOP_ITEMS.bg.find(b => b.id === cosmetics.equipped.bg);
+  if (bgItem) document.body.style.background = bgItem.css;
+
+  const diceItem = SHOP_ITEMS.diceColor.find(d => d.id === cosmetics.equipped.diceColor);
+  if (diceItem) {
+    document.documentElement.style.setProperty('--dice-face-bg', diceItem.faceBg);
+    document.documentElement.style.setProperty('--dice-face-border', diceItem.faceBorder);
+  }
+
+  const pipItem = SHOP_ITEMS.pipColor.find(p => p.id === cosmetics.equipped.pipColor);
+  if (pipItem) {
+    document.documentElement.style.setProperty('--dice-pip-color', pipItem.color);
+  }
+}
+
+// ======================= КУБИКИ =======================
+function fillFace(faceEl, value) {
+  const pips = faceEl.querySelectorAll('.pip');
+  pips.forEach(p => p.classList.remove('on'));
+  PIPS[value].forEach(idx => pips[idx].classList.add('on'));
+}
+
+function createDiceElement() {
+  const scene = document.createElement('div');
+  scene.className = 'dice-scene';
+  const dice = document.createElement('div');
+  dice.className = 'dice';
+  const faceNames = ['front', 'back', 'right', 'left', 'top', 'bottom'];
+  faceNames.forEach(name => {
+    const face = document.createElement('div');
+    face.className = 'face ' + name;
+    for (let i = 0; i < 9; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'pip';
+      face.appendChild(pip);
+    }
+    fillFace(face, FACE_VALUES[name]);
+    dice.appendChild(face);
+  });
+  scene.appendChild(dice);
+  return scene;
+}
+
+function animateDice(diceEl, value) {
+  const r = ROTATIONS[value];
+  const spin = 360 * (2 + Math.floor(Math.random() * 2));
+  diceEl.style.transform = `rotateX(${r.x + spin}deg) rotateY(${r.y + spin}deg)`;
+}
+
+// ======================= DOM =======================
+const playerBalanceEl = document.getElementById('playerBalance');
+const betChipsEl = document.getElementById('betChips');
+const customBetEl = document.getElementById('customBet');
+const diceCountChipsEl = document.getElementById('diceCountChips');
+const rollBtn = document.getElementById('rollBtn');
+const resultEl = document.getElementById('result');
+const playerDiceRow = document.getElementById('playerDiceRow');
+const enemyDiceRow = document.getElementById('enemyDiceRow');
+const playerValueEl = document.getElementById('playerValue');
+const enemyValueEl = document.getElementById('enemyValue');
+const historyEl = document.getElementById('history');
+const bankruptOverlay = document.getElementById('bankruptOverlay');
+const restartBtn = document.getElementById('restartBtn');
+const shopOverlay = document.getElementById('shopOverlay');
+const shopBtn = document.getElementById('shopBtn');
+const closeShopBtn = document.getElementById('closeShopBtn');
+const shopGrid = document.getElementById('shopGrid');
+const shopBalance = document.getElementById('shopBalance');
+const shopTabs = document.querySelectorAll('.shop-tab');
+const luckInfo = document.getElementById('luckInfo');
+
+// ======================= UI =======================
+function updateBalanceUI() {
+  playerBalanceEl.textContent = playerBalance + ' ₽';
+  playerBalanceEl.style.color = playerBalance < 100 ? '#ff4757' : '#00d9ff';
+  shopBalance.textContent = playerBalance + ' ₽';
+}
+
+function updateBetUI() {
+  betChipsEl.querySelectorAll('.chip').forEach(chip => {
+    const betVal = Number(chip.dataset.bet);
+    chip.classList.toggle('active', betVal === currentBet);
+    chip.disabled = betVal > playerBalance || isRolling;
+  });
+  customBetEl.value = currentBet;
+  customBetEl.max = playerBalance;
+  customBetEl.disabled = isRolling;
+}
+
+function updateDiceCountUI() {
+  diceCountChipsEl.querySelectorAll('.count-chip').forEach(chip => {
+    const c = Number(chip.dataset.count);
+    chip.classList.toggle('active', c === diceCount);
+    chip.disabled = isRolling;
+  });
+}
+
+function renderHistory() {
+  historyEl.innerHTML = '';
+  history.slice(0, 8).forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'history-item ' + item.type;
+    el.textContent = `${item.p} : ${item.e}`;
+    historyEl.appendChild(el);
+  });
+}
+
+// ======================= ВЫБОР СТАВКИ =======================
+betChipsEl.addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip || chip.disabled || isRolling) return;
+  currentBet = Number(chip.dataset.bet);
+  updateBetUI();
+});
+
+customBetEl.addEventListener('input', () => {
+  if (isRolling) return;
+  let val = parseInt(customBetEl.value) || 1;
+  val = Math.max(1, Math.min(playerBalance, val));
+  currentBet = val;
+  updateBetUI();
+});
+
+// ======================= ВЫБОР КОЛИЧЕСТВА КУБИКОВ =======================
+diceCountChipsEl.addEventListener('click', e => {
+  const chip = e.target.closest('.count-chip');
+  if (!chip || chip.disabled || isRolling) return;
+  diceCount = Number(chip.dataset.count);
+  updateDiceCountUI();
+  rebuildDiceRows();
+});
+
+function rebuildDiceRows() {
+  playerDiceRow.innerHTML = '';
+  enemyDiceRow.innerHTML = '';
+  for (let i = 0; i < diceCount; i++) {
+    playerDiceRow.appendChild(createDiceElement());
+    enemyDiceRow.appendChild(createDiceElement());
+  }
+}
+
+// ======================= БРОСОК =======================
+function rollDice() {
+  if (isRolling) return;
+
+  if (currentBet < 1) {
+    resultEl.textContent = 'Ставка должна быть хотя бы 1 ₽';
+    resultEl.className = 'result';
+    return;
+  }
+  if (currentBet > playerBalance) {
+    resultEl.textContent = 'У тебя не хватает денег на такую ставку!';
+    resultEl.className = 'result lose';
+    return;
+  }
+
+  isRolling = true;
+  rollBtn.disabled = true;
+  resultEl.textContent = 'Бросаем...';
+  resultEl.className = 'result';
+  playerValueEl.textContent = '...';
+  enemyValueEl.textContent = '...';
+
+  // Игрок бросает с учётом удачи, бот — без удачи
+  const playerVals = [];
+  const enemyVals = [];
+  for (let i = 0; i < diceCount; i++) {
+    playerVals.push(rollValueWithLuck());
+    enemyVals.push(Math.floor(Math.random() * 6) + 1);
+  }
+
+  const pDiceEls = playerDiceRow.querySelectorAll('.dice');
+  const eDiceEls = enemyDiceRow.querySelectorAll('.dice');
+  pDiceEls.forEach((el, i) => animateDice(el, playerVals[i]));
+  eDiceEls.forEach((el, i) => animateDice(el, enemyVals[i]));
+
+  setTimeout(() => {
+    const playerSum = playerVals.reduce((a, b) => a + b, 0);
+    const enemySum = enemyVals.reduce((a, b) => a + b, 0);
+    playerValueEl.textContent = `${playerSum} (${playerVals.join('+')})`;
+    enemyValueEl.textContent = `${enemySum} (${enemyVals.join('+')})`;
+    resolveRound(playerSum, enemySum);
+    isRolling = false;
+    rollBtn.disabled = false;
+    updateBetUI();
+    updateDiceCountUI();
+  }, 850);
+}
+
+// ======================= ИСХОД РАУНДА =======================
+function resolveRound(playerSum, enemySum) {
+  const bet = currentBet;
+
+  if (playerSum > enemySum) {
+    playerBalance += bet;
+    resultEl.innerHTML = `🎉 Ты выиграл <b>+${bet} ₽</b>! (${playerSum} : ${enemySum})`;
+    resultEl.className = 'result win pop';
+    history.unshift({ p: playerSum, e: enemySum, type: 'win' });
+  } else if (playerSum < enemySum) {
+    playerBalance -= bet;
+    resultEl.innerHTML = `💥 Ты проиграл <b>-${bet} ₽</b>. (${playerSum} : ${enemySum})`;
+    resultEl.className = 'result lose pop';
+    history.unshift({ p: playerSum, e: enemySum, type: 'lose' });
+  } else {
+    resultEl.innerHTML = `🤝 Ничья! Ставка возвращена. (${playerSum} : ${enemySum})`;
+    resultEl.className = 'result tie pop';
+    history.unshift({ p: playerSum, e: enemySum, type: 'tie' });
+  }
+
+  if (history.length > 8) history.pop();
+  updateBalanceUI();
+  updateBetUI();
+  renderHistory();
+
+  if (playerBalance <= 0) {
+    playerBalance = 0;
+    updateBalanceUI();
+    setTimeout(() => { bankruptOverlay.classList.add('show'); }, 600);
+  }
+}
+
+// ======================= МАГАЗИН =======================
+function renderShop() {
+  shopBalance.textContent = playerBalance + ' ₽';
+  const items = SHOP_ITEMS[currentShopTab];
+
+  // Информация про удачу
+  if (currentShopTab === 'luck') {
+    const cfg = getLuckConfig();
+    const lvl = SHOP_ITEMS.luck.findIndex(l => l.id === cfg.id);
+    luckInfo.innerHTML = `Текущий шанс большого числа: <b>${cfg.chance}%</b> (уровень ${lvl}/${SHOP_ITEMS.luck.length - 1})<br>
+      Большие числа: ${cfg.highThreshold === 4 ? '4–6' : '5–6'}`;
+  } else {
+    luckInfo.innerHTML = '';
+  }
+
+  shopGrid.innerHTML = '';
+
+  items.forEach(item => {
+    const owned = isOwned(currentShopTab, item.id);
+    const equipped = isEquipped(currentShopTab, item.id);
+
+    const el = document.createElement('div');
+    el.className = 'shop-item';
+    if (owned) el.classList.add('owned');
+    if (equipped) el.classList.add('equipped');
+
+    const preview = document.createElement('div');
+    preview.className = 'shop-preview';
+
+    if (currentShopTab === 'diceColor') {
+      const mini = document.createElement('div');
+      mini.className = 'mini-dice';
+      mini.style.background = item.faceBg;
+      mini.style.borderColor = item.faceBorder;
+      for (let i = 0; i < 9; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'mini-pip';
+        if (PIPS[5].includes(i)) pip.classList.add('on');
+        mini.appendChild(pip);
+      }
+      preview.appendChild(mini);
+    } else if (currentShopTab === 'pipColor') {
+      const mini = document.createElement('div');
+      mini.className = 'mini-dice';
+      for (let i = 0; i < 9; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'mini-pip';
+        pip.style.background = item.color;
+        if (PIPS[5].includes(i)) pip.classList.add('on');
+        mini.appendChild(pip);
+      }
+      preview.appendChild(mini);
+    } else if (currentShopTab === 'bg') {
+      const bg = document.createElement('div');
+      bg.className = 'mini-bg';
+      bg.style.background = item.css;
+      preview.appendChild(bg);
+    } else if (currentShopTab === 'effect') {
+      const eff = document.createElement('div');
+      eff.className = 'mini-effect';
+      eff.textContent = item.icon;
+      preview.appendChild(eff);
+    } else if (currentShopTab === 'luck') {
+      const luckEl = document.createElement('div');
+      luckEl.className = 'mini-luck';
+      luckEl.textContent = item.chance === 0 ? '—' : item.chance + '%';
+      preview.appendChild(luckEl);
+    }
+
+    el.appendChild(preview);
+
+    const name = document.createElement('div');
+    name.className = 'shop-name';
+    name.textContent = item.name;
+    el.appendChild(name);
+
+    const price = document.createElement('div');
+    price.className = 'shop-price';
+    price.textContent = item.price === 0 ? 'Бесплатно' : item.price + ' ₽';
+    el.appendChild(price);
+
+    const btn = document.createElement('button');
+    if (equipped) {
+      btn.textContent = 'Надето';
+      btn.className = 'equipped-btn';
+      btn.disabled = true;
+    } else if (owned) {
+      btn.textContent = 'Надеть';
+      btn.onclick = () => {
+        equipItem(currentShopTab, item.id);
+      };
+    } else {
+      btn.textContent = 'Купить';
+      btn.disabled = playerBalance < item.price;
+      btn.onclick = () => {
+        buyItem(currentShopTab, item);
+      };
+    }
+    el.appendChild(btn);
+
+    shopGrid.appendChild(el);
+  });
+}
+
+shopBtn.addEventListener('click', () => {
+  shopOverlay.classList.add('show');
+  renderShop();
+});
+closeShopBtn.addEventListener('click', () => {
+  shopOverlay.classList.remove('show');
+});
+shopOverlay.addEventListener('click', e => {
+  if (e.target === shopOverlay) shopOverlay.classList.remove('show');
+});
+
+shopTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    shopTabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentShopTab = tab.dataset.tab;
+    renderShop();
+  });
+});
+
+// ======================= РЕСТАРТ =======================
+restartBtn.addEventListener('click', () => {
+  playerBalance = 1000;
+  currentBet = 100;
+  diceCount = 1;
+  history = [];
+  bankruptOverlay.classList.remove('show');
+  updateBalanceUI();
+  updateBetUI();
+  updateDiceCountUI();
+  renderHistory();
+  rebuildDiceRows();
+  playerValueEl.textContent = '—';
+  enemyValueEl.textContent = '—';
+  resultEl.textContent = 'Сделай ставку и выбери количество кубиков';
+  resultEl.className = 'result';
+});
+
+// ======================= СОБЫТИЯ =======================
+rollBtn.addEventListener('click', rollDice);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (!bankruptOverlay.classList.contains('show') && !shopOverlay.classList.contains('show')) {
+      rollDice();
+    }
+  }
+});
+
+// ======================= СТАРТ =======================
+applyCosmetics();
+updateBalanceUI();
+updateBetUI();
+updateDiceCountUI();
+rebuildDiceRows();
+renderHistory();
+</script>
+</body>
+</html>
