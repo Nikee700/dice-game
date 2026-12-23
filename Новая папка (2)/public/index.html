@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎲 Кости онлайн — комнаты</title>
+<style>
+  :root {
+    --bg: radial-gradient(circle at 50% 0%, #2a2a4a 0%, #12121f 70%);
+    --text: #fff;
+    --muted: #888;
+    --card: rgba(255,255,255,0.05);
+    --card-border: rgba(255,255,255,0.1);
+    --input-bg: rgba(0,0,0,0.3);
+    --input-border: rgba(255,255,255,0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center;
+    font-family: 'Segoe UI', Arial, sans-serif; color: var(--text);
+    padding: 24px 16px; user-select: none;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); margin-bottom: 8px;
+    background: linear-gradient(90deg, #00d9ff, #a55eea, #ff6b9d);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; text-align: center;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; margin-bottom: 20px; text-align: center; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 18px; padding: 22px; width: 100%; max-width: 720px;
+    margin-bottom: 16px;
+  }
+  .panel h3 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin-bottom: 14px;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  input {
+    flex: 1; min-width: 140px; padding: 12px 16px; border-radius: 12px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg); color: var(--text);
+    font-size: 16px; outline: none; text-transform: uppercase;
+  }
+  input:focus { border-color: #00d9ff; }
+  input::placeholder { text-transform: none; color: #666; }
+
+  button {
+    padding: 12px 24px; border-radius: 12px; border: none;
+    font-size: 16px; font-weight: bold; cursor: pointer;
+    background: linear-gradient(90deg, #00d9ff, #a55eea);
+    color: #12121f; transition: transform 0.15s, opacity 0.2s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.ghost {
+    background: rgba(255,255,255,0.08); color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  button.leave {
+    background: rgba(255,71,87,0.15); color: #ff4757;
+    border: 1px solid rgba(255,71,87,0.5);
+  }
+
+  .status-line {
+    text-align: center; color: var(--muted); font-size: 15px;
+    margin: 8px 0; min-height: 22px;
+  }
+  .room-code {
+    font-size: 36px; font-weight: bold; letter-spacing: 5px;
+    color: #00d9ff; text-align: center;
+    padding: 16px; margin: 12px 0;
+    background: rgba(0, 217, 255, 0.08);
+    border-radius: 14px; border: 2px dashed rgba(0, 217, 255, 0.4);
+  }
+  .room-list { display: flex; flex-direction: column; gap: 10px; }
+  .room-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    font-size: 16px;
+  }
+  .room-item .code { font-weight: bold; color: #00d9ff; letter-spacing: 2px; }
+  .room-item button { padding: 8px 18px; font-size: 14px; }
+  .room-empty { color: var(--muted); font-size: 15px; text-align: center; padding: 16px; }
+
+  #lobby { display: block; width: 100%; max-width: 720px; }
+  #game { display: none; width: 100%; max-width: 720px; }
+
+  .balances { display: flex; gap: 12px; margin-bottom: 16px; }
+  .balance {
+    flex: 1; padding: 14px; text-align: center;
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px;
+  }
+  .balance .label { font-size: 11px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .balance .value { font-size: 24px; font-weight: bold; margin-top: 4px; }
+  .balance.you .value { color: #00d9ff; }
+  .balance.enemy .value { color: #ff6b9d; }
+
+  .arena { display: flex; gap: 16px; align-items: flex-start; justify-content: center; margin: 14px 0; }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 140px; }
+  .side .name { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .side.you .name { color: #00d9ff; }
+  .side.enemy .name { color: #ff6b9d; }
+  .dice-val { font-size: 22px; font-weight: bold; min-height: 28px; }
+  .side.you .dice-val { color: #00d9ff; }
+  .side.enemy .dice-val { color: #ff6b9d; }
+  .vs { font-size: 24px; font-weight: bold; color: #555; align-self: center; margin-top: 30px; }
+
+  .dice-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 70px; align-items: center; }
+  .dice-scene { width: 56px; height: 56px; perspective: 320px; flex-shrink: 0; }
+  .dice {
+    width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
+    transform: rotateX(-20deg) rotateY(30deg);
+  }
+  .face {
+    position: absolute; width: 56px; height: 56px;
+    background: linear-gradient(145deg, #ffffff, #d8d8d8);
+    border-radius: 9px; border: 2px solid #bbb;
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 6px; gap: 2px;
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.08);
+  }
+  .pip {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #444, #111);
+    opacity: 0;
+  }
+  .pip.on { opacity: 1; }
+  .face .pip:nth-child(1) { grid-area: 1 / 1; }
+  .face .pip:nth-child(2) { grid-area: 1 / 2; }
+  .face .pip:nth-child(3) { grid-area: 1 / 3; }
+  .face .pip:nth-child(4) { grid-area: 2 / 1; }
+  .face .pip:nth-child(5) { grid-area: 2 / 2; }
+  .face .pip:nth-child(6) { grid-area: 2 / 3; }
+  .face .pip:nth-child(7) { grid-area: 3 / 1; }
+  .face .pip:nth-child(8) { grid-area: 3 / 2; }
+  .face .pip:nth-child(9) { grid-area: 3 / 3; }
+  .face.front  { transform: translateZ(28px); }
+  .face.back   { transform: rotateY(180deg) translateZ(28px); }
+  .face.right  { transform: rotateY(90deg) translateZ(28px); }
+  .face.left   { transform: rotateY(-90deg) translateZ(28px); }
+  .face.top    { transform: rotateX(90deg) translateZ(28px); }
+  .face.bottom { transform: rotateX(-90deg) translateZ(28px); }
+
+  .bet-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .chip {
+    padding: 8px 16px; border-radius: 50px;
+    border: 2px solid rgba(0, 217, 255, 0.4);
+    background: rgba(0, 217, 255, 0.08);
+    color: #00d9ff; font-weight: bold; font-size: 15px;
+    cursor: pointer;
+  }
+  .chip.active { background: #00d9ff; color: #12121f; }
+  .chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .count-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .count-chip {
+    width: 44px; height: 44px; border-radius: 10px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05); color: #fff;
+    font-weight: bold; font-size: 17px; cursor: pointer;
+  }
+  .count-chip.active { background: #a55eea; color: #fff; border-color: #a55eea; }
+  .count-chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .bet-info { text-align: center; font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+  .bet-info b { color: #00d9ff; }
+  .result-msg { text-align: center; font-size: 19px; font-weight: bold; min-height: 30px; margin: 12px 0; }
+  .result-msg.win { color: #2ed573; }
+  .result-msg.lose { color: #ff4757; }
+  .result-msg.tie { color: #ffd32a; }
+
+  .roll-btn { width: 100%; padding: 16px; font-size: 20px; margin-top: 10px; }
+  .history-card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 12px 16px; margin-top: 12px;
+  }
+  .history-card h3 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .history-list { display: flex; gap: 6px; flex-wrap: wrap; min-height: 30px; }
+  .history-item {
+    padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: bold;
+  }
+  .history-item.win { background: rgba(46,213,115,0.15); border: 1px solid rgba(46,213,115,0.5); color: #2ed573; }
+  .history-item.lose { background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.5); color: #ff4757; }
+  .history-item.tie { background: rgba(255,211,42,0.15); border: 1px solid rgba(255,211,42,0.5); color: #ffd32a; }
+</style>
+</head>
+<body>
+
+  <h1>🎲 Кости онлайн</h1>
+  <div class="subtitle">Играй с другом по сети. Один создаёт комнату — второй вводит код или находит её в списке.</div>
+
+  <!-- Лобби -->
+  <div id="lobby">
+    <div class="panel">
+      <h3>Создать комнату</h3>
+      <div class="row">
+        <button id="createBtn">СОЗДАТЬ КОМНАТУ</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Войти по коду</h3>
+      <div class="row">
+        <input id="roomInput" placeholder="Код комнаты (например, ABC12)" maxlength="6">
+        <button id="joinBtn">ВОЙТИ</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Открытые комнаты (поиск игр)</h3>
+      <div class="room-list" id="roomList"></div>
+      <div class="status-line" id="lobbyStatus">Подключение к серверу...</div>
+    </div>
+  </div>
+
+  <!-- Игра -->
+  <div id="game">
+    <div class="panel">
+      <div class="status-line" id="gameStatus">Ожидание второго игрока...</div>
+      <div class="room-code" id="roomCodeDisplay">— — — — —</div>
+      <div class="row">
+        <button class="ghost leave" id="leaveBtn" style="flex:1">ВЫЙТИ ИЗ КОМНАТЫ</button>
+      </div>
+
+      <div class="balances">
+        <div class="balance you">
+          <div class="label">Ты</div>
+          <div class="value" id="youBalance">1000 ₽</div>
+        </div>
+        <div class="balance enemy">
+          <div class="label">Соперник</div>
+          <div class="value" id="enemyBalance">1000 ₽</div>
+        </div>
+      </div>
+
+      <div class="arena">
+        <div class="side you">
+          <div class="name">Ты</div>
+          <div class="dice-row" id="youDiceRow"></div>
+          <div class="dice-val" id="youVal">—</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="side enemy">
+          <div class="name">Соперник</div>
+          <div class="dice-row" id="enemyDiceRow"></div>
+          <div class="dice-val" id="enemyVal">—</div>
+        </div>
+      </div>
+
+      <div class="bet-chips" id="betChips">
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <button class="chip" data-bet="250">250</button>
+        <button class="chip" data-bet="500">500</button>
+        <button class="chip" data-bet="1000">1000</button>
+      </div>
+      <div class="count-chips" id="countChips">
+        <button class="count-chip" data-count="1">1</button>
+        <button class="count-chip" data-count="2">2</button>
+        <button class="count-chip" data-count="3">3</button>
+        <button class="count-chip" data-count="4">4</button>
+        <button class="count-chip" data-count="5">5</button>
+      </div>
+      <div class="bet-info">Ставка: <b id="betDisplay">100 ₽</b> | Кубиков: <b id="countDisplay">1</b></div>
+
+      <div class="result-msg" id="resultMsg">Ждём второго игрока...</div>
+
+      <button class="roll-btn" id="rollBtn" disabled>БРОСИТЬ</button>
+
+      <div class="history-card">
+        <h3>История раундов</h3>
+        <div class="history-list" id="history"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============ WebSocket ============
+const ws = new WebSocket(
+  (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host
+);
+
+let roomId = null;
+let playerIndex = 0;
+let balances = [1000, 1000];
+let currentBet = 100;
+let diceCount = 1;
+let isRolling = false;
+let gameStarted = false;
+let openRooms = [];
+
+// DOM
+const lobby = document.getElementById('lobby');
+const game = document.getElementById('game');
+const lobbyStatus = document.getElementById('lobbyStatus');
+const gameStatus = document.getElementById('gameStatus');
+const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+const youBalance = document.getElementById('youBalance');
+const enemyBalance = document.getElementById('enemyBalance');
+const betChips = document.getElementById('betChips');
+const countChips = document.getElementById('countChips');
+const betDisplay = document.getElementById('betDisplay');
+const countDisplay = document.getElementById('countDisplay');
+const resultMsg = document.getElementById('resultMsg');
+const rollBtn = document.getElementById('rollBtn');
+const youVal = document.getElementById('youVal');
+const enemyVal = document.getElementById('enemyVal');
+const youDiceRow = document.getElementById('youDiceRow');
+const enemyDiceRow = document.getElementById('enemyDiceRow');
+const historyEl = document.getElementById('history');
+const roomListEl = document.getElementById('roomList');
+const leaveBtn = document.getElementById('leaveBtn');
+
+// ============ Кубики ============
+const PIPS = {
+  1: [4], 2: [0, 8], 3: [0, 4, 8],
+  4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+};
+const FACE_VALUES = { front: 1, back: 6, right: 3, left: 4, top: 2, bottom: 5 };
+const ROTATIONS = {
+  1: { x: 0, y: 0 }, 2: { x: -90, y: 0 }, 3: { x: 0, y: -90 },
+  4: { x: 0, y: 90 }, 5: { x: 90, y: 0 }, 6: { x: 0, y: 180 }
+};
+
+function fillFace(faceEl, value) {
+  const pips = faceEl.querySelectorAll('.pip');
+  pips.forEach(p => p.classList.remove('on'));
+  PIPS[value].forEach(idx => pips[idx].classList.add('on'));
+}
+function createDiceElement() {
+  const scene = document.createElement('div');
+  scene.className = 'dice-scene';
+  const dice = document.createElement('div');
+  dice.className = 'dice';
+  ['front', 'back', 'right', 'left', 'top', 'bottom'].forEach(name => {
+    const face = document.createElement('div');
+    face.className = 'face ' + name;
+    for (let i = 0; i < 9; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'pip';
+      face.appendChild(pip);
+    }
+    fillFace(face, FACE_VALUES[name]);
+    dice.appendChild(face);
+  });
+  scene.appendChild(dice);
+  return scene;
+}
+function animateDice(diceEl, value) {
+  const r = ROTATIONS[value];
+  const spin = 360 * (2 + Math.floor(Math.random() * 2));
+  diceEl.style.transform = `rotateX(${r.x + spin}deg) rotateY(${r.y + spin}deg)`;
+}
+function rebuildDiceRows(count) {
+  youDiceRow.innerHTML = '';
+  enemyDiceRow.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    youDiceRow.appendChild(createDiceElement());
+    enemyDiceRow.appendChild(createDiceElement());
+  }
+}
+
+// ============ WebSocket события ============
+ws.onopen = () => {
+  lobbyStatus.textContent = 'Подключено. Создай комнату или войди по коду.';
+  ws.send(JSON.stringify({ type: 'getRooms' }));
+};
+ws.onclose = () => {
+  lobbyStatus.textContent = 'Соединение закрыто. Обнови страницу.';
+};
+ws.onerror = () => {
+  lobbyStatus.textContent = 'Ошибка соединения.';
+};
+
+ws.onmessage = e => {
+  const msg = JSON.parse(e.data);
+
+  if (msg.type === 'roomsList') {
+    openRooms = msg.rooms;
+    renderRooms();
+    return;
+  }
+
+  if (msg.type === 'created') {
+    roomId = msg.roomId;
+    playerIndex = 0;
+    showGame();
+    gameStatus.textContent = 'Комната создана. Жди второго игрока...';
+    roomCodeDisplay.textContent = roomId;
+    rollBtn.disabled = true;
+    return;
+  }
+
+  if (msg.type === 'error') {
+    alert(msg.message);
+    return;
+  }
+
+  if (msg.type === 'start') {
+    gameStarted = true;
+    roomId = msg.roomId;
+    playerIndex = msg.playerIndex;
+    balances = msg.state.balances;
+    currentBet = msg.state.bet;
+    diceCount = msg.state.diceCount;
+    showGame();
+    gameStatus.textContent = 'Игра началась! Делай ставку и бросай.';
+    roomCodeDisplay.textContent = roomId;
+    updateBalances();
+    updateBetUI();
+    updateCountUI();
+    rebuildDiceRows(diceCount);
+    rollBtn.disabled = false;
+    return;
+  }
+
+  if (msg.type === 'betUpdate') {
+    currentBet = msg.bet;
+    updateBetUI();
+    return;
+  }
+
+  if (msg.type === 'diceCountUpdate') {
+    diceCount = msg.count;
+    updateCountUI();
+    rebuildDiceRows(diceCount);
+    return;
+  }
+
+  if (msg.type === 'rollResult') {
+    isRolling = true;
+    rollBtn.disabled = true;
+    resultMsg.textContent = 'Бросаем...';
+    resultMsg.className = 'result-msg';
+    youVal.textContent = '...';
+    enemyVal.textContent = '...';
+
+    const myVals = playerIndex === 0 ? msg.playerVals : msg.enemyVals;
+    const oppVals = playerIndex === 0 ? msg.enemyVals : msg.playerVals;
+
+    const pDiceEls = youDiceRow.querySelectorAll('.dice');
+    const eDiceEls = enemyDiceRow.querySelectorAll('.dice');
+    pDiceEls.forEach((el, i) => animateDice(el, myVals[i]));
+    eDiceEls.forEach((el, i) => animateDice(el, oppVals[i]));
+
+    setTimeout(() => {
+      youVal.textContent = myVals.reduce((a, b) => a + b, 0) + ' (' + myVals.join('+') + ')';
+      enemyVal.textContent = oppVals.reduce((a, b) => a + b, 0) + ' (' + oppVals.join('+') + ')';
+    }, 800);
+    return;
+  }
+
+  if (msg.type === 'roundEnd') {
+    isRolling = false;
+    balances = msg.balances;
+    updateBalances();
+    updateBetUI();
+    updateCountUI();
+
+    const mySum = playerIndex === 0 ? msg.playerSum : msg.enemySum;
+    const oppSum = playerIndex === 0 ? msg.enemySum : msg.playerSum;
+    const bet = msg.bet;
+
+    if (mySum > oppSum) {
+      resultMsg.textContent = `🎉 Ты выиграл +${bet} ₽ (${mySum} : ${oppSum})`;
+      resultMsg.className = 'result-msg win';
+    } else if (mySum < oppSum) {
+      resultMsg.textContent = `💥 Ты проиграл -${bet} ₽ (${mySum} : ${oppSum})`;
+      resultMsg.className = 'result-msg lose';
+    } else {
+      resultMsg.textContent = `🤝 Ничья (${mySum} : ${oppSum})`;
+      resultMsg.className = 'result-msg tie';
+    }
+
+    renderHistory(msg.history);
+    rollBtn.disabled = false;
+    return;
+  }
+
+  if (msg.type === 'gameOver') {
+    const iWon = msg.winner === playerIndex;
+    resultMsg.textContent = iWon ? '🏆 Ты победил!' : '💀 Ты проиграл!';
+    resultMsg.className = 'result-msg ' + (iWon ? 'win' : 'lose');
+    rollBtn.disabled = true;
+    return;
+  }
+
+  if (msg.type === 'opponentLeft') {
+    gameStatus.textContent = 'Соперник вышел из игры.';
+    resultMsg.textContent = 'Ожидание нового соперника...';
+    resultMsg.className = 'result-msg';
+    rollBtn.disabled = true;
+    return;
+  }
+};
+
+// ============ UI функции ============
+function showGame() {
+  lobby.style.display = 'none';
+  game.style.display = 'block';
+}
+
+function showLobby() {
+  lobby.style.display = 'block';
+  game.style.display = 'none';
+}
+
+function updateBalances() {
+  const my = playerIndex === 0 ? balances[0] : balances[1];
+  const opp = playerIndex === 0 ? balances[1] : balances[0];
+  youBalance.textContent = my + ' ₽';
+  enemyBalance.textContent = opp + ' ₽';
+}
+
+function updateBetUI() {
+  betDisplay.textContent = currentBet + ' ₽';
+  const maxBet = Math.min(balances[0], balances[1]);
+  betChips.querySelectorAll('.chip').forEach(chip => {
+    const b = Number(chip.dataset.bet);
+    chip.classList.toggle('active', b === currentBet);
+    chip.disabled = b > maxBet || isRolling;
+  });
+}
+
+function updateCountUI() {
+  countDisplay.textContent = diceCount;
+  countChips.querySelectorAll('.count-chip').forEach(chip => {
+    const c = Number(chip.dataset.count);
+    chip.classList.toggle('active', c === diceCount);
+    chip.disabled = isRolling;
+  });
+}
+
+function renderHistory(historyArr) {
+  historyEl.innerHTML = '';
+  if (!historyArr) return;
+  historyArr.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'history-item ' + item.type;
+    el.textContent = `${item.p} : ${item.e}`;
+    historyEl.appendChild(el);
+  });
+}
+
+function renderRooms() {
+  roomListEl.innerHTML = '';
+  if (!openRooms || openRooms.length === 0) {
+    roomListEl.innerHTML = '<div class="room-empty">Открытых комнат нет. Создай свою!</div>';
+    return;
+  }
+  openRooms.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'room-item';
+    el.innerHTML = `<span class="code">${r.id}</span>
+      <span style="color:var(--muted);font-size:13px">Игроков: ${r.players}/${r.max}</span>
+      <button>ВОЙТИ</button>`;
+    el.querySelector('button').onclick = () => joinRoom(r.id);
+    roomListEl.appendChild(el);
+  });
+}
+
+// ============ Действия ============
+document.getElementById('createBtn').onclick = () => {
+  ws.send(JSON.stringify({ type: 'create' }));
+};
+
+document.getElementById('joinBtn').onclick = () => {
+  const code = document.getElementById('roomInput').value.trim().toUpperCase();
+  if (!code) return;
+  joinRoom(code);
+  document.getElementById('roomInput').value = '';
+};
+
+function joinRoom(code) {
+  ws.send(JSON.stringify({ type: 'join', roomId: code }));
+}
+
+leaveBtn.onclick = () => {
+  ws.send(JSON.stringify({ type: 'leave' }));
+  roomId = null;
+  gameStarted = false;
+  balances = [1000, 1000];
+  currentBet = 100;
+  diceCount = 1;
+  isRolling = false;
+  youVal.textContent = '—';
+  enemyVal.textContent = '—';
+  youDiceRow.innerHTML = '';
+  enemyDiceRow.innerHTML = '';
+  resultMsg.textContent = 'Ждём второго игрока...';
+  resultMsg.className = 'result-msg';
+  historyEl.innerHTML = '';
+  showLobby();
+  ws.send(JSON.stringify({ type: 'getRooms' }));
+};
+
+betChips.onclick = e => {
+  const chip = e.target.closest('.chip');
+  if (!chip || chip.disabled || isRolling) return;
+  ws.send(JSON.stringify({ type: 'bet', bet: Number(chip.dataset.bet) }));
+};
+
+countChips.onclick = e => {
+  const chip = e.target.closest('.count-chip');
+  if (!chip || chip.disabled || isRolling) return;
+  ws.send(JSON.stringify({ type: 'diceCount', count: Number(chip.dataset.count) }));
+};
+
+rollBtn.onclick = () => {
+  if (isRolling) return;
+  ws.send(JSON.stringify({ type: 'roll' }));
+};
+
+// ============ Старт ============
+updateBalances();
+updateBetUI();
+updateCountUI();
+</script>
+</body>
+</html>
